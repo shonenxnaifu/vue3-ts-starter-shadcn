@@ -54,10 +54,38 @@ Due to json-server's architecture, the exact API paths from swagger.json (like `
 
 Start the mock server:
 ```bash
-pnpm mock
-```
-
-Or run directly:
-```bash
 npx json-server db.json --port 4010 -m middleware.cjs
 ```
+
+---
+
+# Mock Login with DummyJSON
+
+This project uses [DummyJSON](https://dummyjson.com) as a free fake REST API to simulate backend authentication during development. No local mock server is needed.
+
+## How It Works
+
+- `.env.development` sets `VITE_APP_BASE_URL=https://dummyjson.com`
+- `src/libs/axios-instances.ts` creates `axiosBase` with that baseURL
+- The login form (`src/modules/auth/components/form/LoginForm.vue`) calls `useLogin()` → `loginDefault()` (src/modules/auth/api/authService.ts), which POSTs to `https://dummyjson.com/auth/login`
+- On success, the response (including `accessToken` and `refreshToken`) is stored in localStorage under the `user_cred` key via the Pinia auth store (`src/stores/useAuthStore.ts`), then redirects to `/`
+
+## Usage
+
+Start the dev server:
+
+```bash
+pnpm dev
+```
+
+Open `/auth/login` and log in with one of the DummyJSON test users:
+
+- Username: `emilys`
+- Password: `emilyspass`
+
+A full list of test users is available at https://dummyjson.com/users
+
+## Notes
+
+- DummyJSON access tokens expire after 1 hour; use the refresh token flow (`refreshToken` in `src/modules/auth/api/authService.ts`) to renew.
+- The old fetch-interception mock in `src/mocks/` (`admin@example.com` / `password123`) is no longer wired up; the login flow uses DummyJSON instead.
