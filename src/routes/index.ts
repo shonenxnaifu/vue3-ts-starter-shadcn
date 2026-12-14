@@ -8,6 +8,7 @@ import { authRoutes } from '@/modules/auth/login.route'
 import { dashboardRoutes } from '@/modules/dashboard/dashboard.route'
 import { masterRoutes } from '@/modules/master/master.route'
 import { usersRoutes } from '@/modules/users/users.route'
+import { calendarsRoutes } from '@/modules/calendars/calendars.route'
 import { useAuthStore } from '@/stores'
 
 const PageNotFound: () => Promise<typeof import('@/layouts/PageNotFound.vue')> = () => import('@/layouts/PageNotFound.vue')
@@ -19,6 +20,7 @@ const routes = createRouter({
     ...dashboardRoutes,
     ...accountRoutes,
     ...masterRoutes,
+    ...calendarsRoutes,
     {
       path: '/modules',
       name: 'modules',
