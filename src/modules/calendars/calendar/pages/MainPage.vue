@@ -7,7 +7,7 @@ import { RangeMonthCalendar } from '@/components/ui/range-month-calendar'
 import type { DateRange } from 'reka-ui'
 import type { Ref } from 'vue'
 import { getLocalTimeZone, today } from '@internationalized/date'
-import { h, ref } from 'vue'
+import { ref } from 'vue'
 
 const startTest = today(getLocalTimeZone())
 const endTest = startTest.add({ days: 7 })

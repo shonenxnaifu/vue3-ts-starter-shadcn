@@ -10,7 +10,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMe
 import { Field, FieldGroup, FieldSet } from '@/components/ui/field'
 import { InputGroup, InputGroupAddon, InputGroupInput } from '@/components/ui/input-group'
 import debounce from '@/utils/debounce'
-import { useListProduct } from '../../composables/useProductQuery'
+import { useListProduct } from '../../composables/useProductFetchQuery'
 import DialogAddProduct from '../dialog/DialogAddProduct.vue'
 import DialogDeleteProduct from '../dialog/DialogDeleteProduct.vue'
 import { columns } from './columns'
