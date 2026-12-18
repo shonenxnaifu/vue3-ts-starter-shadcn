@@ -18,8 +18,8 @@ Approved decisions:
 | Initial distribution | Git dependency (install straight from GitHub); npm publish later with zero rework |
 | Module format | Dual ESM + CJS via tsup, with `.d.ts` |
 | License | MIT |
-| GitHub user | `shonenxnaifu` → repo `shonenxnaifu/<pkg-name>` |
-| Name | Unscoped; verified against the npm registry at implementation time |
+| GitHub user | `shonenxnaifu` → repo `shonenxnaifu/fetch-kit` |
+| Name | Scoped: `@shonenxnaifu/fetch-kit` (npm username confirmed = scope owner; no registry check needed) |
 
 Related material in this folder:
 
@@ -86,11 +86,11 @@ security fixes, so the supported floor is the oldest maintained LTS.
 
 ## 3. Repo structure
 
-Location: `/Users/pawitrawarda/Data Pawitra/MYPROJECT/<pkg-name>/`
+Location: `/Users/pawitrawarda/Data Pawitra/MYPROJECT/fetch-kit/`
 (sibling to `Vue Starter/`).
 
 ```
-<pkg-name>/
+fetch-kit/
 ├── src/
 │   ├── core.ts             # ported from the app + the section-2 fix
 │   └── index.ts            # public API barrel: export * from './core'
@@ -111,7 +111,7 @@ Location: `/Users/pawitrawarda/Data Pawitra/MYPROJECT/<pkg-name>/`
 
 ```jsonc
 {
-  "name": "<pkg-name>",
+  "name": "@shonenxnaifu/fetch-kit",
   "version": "0.1.0",
   "description": "Axios-style interceptors on native fetch — createClient factory, HttpError, zero dependencies",
   "type": "module",
@@ -127,6 +127,7 @@ Location: `/Users/pawitrawarda/Data Pawitra/MYPROJECT/<pkg-name>/`
   },
   "files": ["dist"],
   "engines": { "node": ">=22" },
+  "publishConfig": { "access": "public" },
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
@@ -134,9 +135,16 @@ Location: `/Users/pawitrawarda/Data Pawitra/MYPROJECT/<pkg-name>/`
   },
   "keywords": ["fetch", "interceptor", "http-client", "axios", "typescript", "zero-dependencies"],
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/shonenxnaifu/<pkg-name>.git" }
+  "repository": { "type": "git", "url": "git+https://github.com/shonenxnaifu/fetch-kit.git" }
 }
 ```
+
+`publishConfig.access: "public"` — npm defaults **scoped** packages to
+restricted/private, which is a paid (Pro/Teams) feature; publishing a scoped
+package *publicly is free* but must be declared explicitly — either via this
+one-time `package.json` field or the `--access public` flag on every
+publish. Inert during the git-dependency phase; it matters only when
+registry publishing happens (§11).
 
 `tsup.config.ts`:
 
@@ -161,7 +169,7 @@ So the built artifacts live in the repo:
 
 - `npm run build` (tsup) → verify `dist/` → commit it
 - Tag every release so consumers can pin:
-  `github:shonenxnaifu/<pkg-name>#v0.1.0`
+  `github:shonenxnaifu/fetch-kit#v0.1.0`
 - `.gitignore` ignores `node_modules` but NOT `dist`
 
 This is the standard, boring, reliable pattern for git-distributed packages.
@@ -193,14 +201,14 @@ uploaded — zero rework.
 1. **Install** — all four managers, git dependency form:
 
    ```
-   npm install github:shonenxnaifu/<pkg-name>
-   pnpm add github:shonenxnaifu/<pkg-name>
-   bun add github:shonenxnaifu/<pkg-name>
-   yarn add github:shonenxnaifu/<pkg-name>
+   npm install github:shonenxnaifu/fetch-kit
+   pnpm add github:shonenxnaifu/fetch-kit
+   bun add github:shonenxnaifu/fetch-kit
+   yarn add github:shonenxnaifu/fetch-kit
    ```
 
-   plus version pinning (`#v0.1.0`) and the future `npm install <pkg-name>`
-   line for after registry publishing.
+   plus version pinning (`#v0.1.0`) and the future
+   `npm install @shonenxnaifu/fetch-kit` line for after registry publishing.
 2. **Quickstart** — `createClient({ baseURL })`, verb shortcuts with
    `<T>` generics, `interceptors.request.use` / `response.use`, `eject`,
    `HttpError` handling, `credentials: 'include'`, FormData, timeout.
@@ -215,25 +223,26 @@ uploaded — zero rework.
 5. Comparison blurb vs existing packages (most monkey-patch global `fetch`;
    this one is a client factory with the axios API surface).
 
-## 8. Name shortlist + verification step
+## 8. Name decision — scoped `@shonenxnaifu/fetch-kit`
 
-Confirmed **taken** (searched): `fetch-interceptor`, `fetch-intercept`,
-`fetch-interceptors`, `axios-fetch-interceptors`, `@appzmonster/fetch-interceptor`,
-`@americanairlines/fetch-interceptor`.
+Fixed at decision time; **no registry verification needed** for the
+git-dependency phase — installing from GitHub reads the repo's
+`package.json` directly and never consults the npm registry.
 
-Implementation order: run `npm view <candidate>` (registry query, read-only)
-and use the first free name from:
-
-1. `fetch-interceptor-kit`
-2. `axios-style-fetch`
-3. `fetch-client-kit`
-
-Fallback if all taken: `@shonenxnaifu/fetch-kit` (scoped names are guaranteed
-available once the npm scope is registered).
+- **Scope ownership**: npm scopes are owned by the account/org of the same
+  name — npm username confirmed as `shonenxnaifu`, so `@shonenxnaifu` is
+  guaranteed available when registry publishing happens (§11).
+- **Why scoped**: the unscoped candidates are all taken (`fetch-interceptor`,
+  `fetch-intercept`, `fetch-interceptors`, `axios-fetch-interceptors`);
+  scoping removes the collision problem entirely.
+- **Pricing note**: public scoped packages are **free**; only
+  *private/restricted* scoped packages are a paid (Pro/Teams) feature — and
+  restricted is npm's **default** for scoped publishes, which is why
+  `publishConfig.access: "public"` (§4) is required to publish for free.
 
 ## 9. Release flow
 
-- [ ] Verify name (section 8) → scaffold repo at the section-3 path
+- [ ] Scaffold repo at the section-3 path (name fixed — section 8, no verification step)
 - [ ] Port `src/core.ts` with the section-2 fix, add `src/index.ts`
 - [ ] `package.json` (section 4), tsup/tsconfig/vitest/eslint configs
 - [ ] `npm install` → `npm run build` → verify `dist/` (ESM + CJS + dts)
@@ -241,23 +250,23 @@ available once the npm scope is registered).
 - [ ] README (section 7) + MIT LICENSE + `.gitignore`
 - [ ] `npm run lint` green (antfu)
 - [ ] `git init` → commit everything **including `dist/`** → tag `v0.1.0`
-- [ ] **Manual step (you):** create an empty repo `github.com/shonenxnaifu/<pkg-name>`
+- [ ] **Manual step (you):** create an empty repo `github.com/shonenxnaifu/fetch-kit`
       (no README/license — the local one is the source of truth)
 - [ ] Push:
 
   ```bash
-  git remote add origin git@github.com:shonenxnaifu/<pkg-name>.git
-  # or: git remote add origin https://github.com/shonenxnaifu/<pkg-name>.git
+  git remote add origin git@github.com:shonenxnaifu/fetch-kit.git
+  # or: git remote add origin https://github.com/shonenxnaifu/fetch-kit.git
   git push -u origin main --tags
   ```
 
 ## 10. Verification checklist (end-to-end)
 
-- [ ] Scratch project installs from the **local path** (`file:../<pkg-name>`)
+- [ ] Scratch project installs from the **local path** (`file:../fetch-kit`)
       with npm AND pnpm AND bun
-- [ ] After GitHub push: install via `github:shonenxnaifu/<pkg-name>` resolves
-- [ ] ESM import works: `import { createClient } from '<pkg-name>'`
-- [ ] CJS require works: `const { createClient } = require('<pkg-name>')`
+- [ ] After GitHub push: install via `github:shonenxnaifu/fetch-kit` resolves
+- [ ] ESM import works: `import { createClient } from '@shonenxnaifu/fetch-kit'`
+- [ ] CJS require works: `const { createClient } = require('@shonenxnaifu/fetch-kit')`
 - [ ] TypeScript consumer: types resolve from `dist/index.d.ts` (hover works,
       no `any`)
 - [ ] All gates green in the package repo: build, lint, test
@@ -265,10 +274,11 @@ available once the npm scope is registered).
 ## 11. Follow-ups enabled by this (not part of v0.1.0)
 
 - **npm publish** — `npm publish` uploads the same committed `dist/`; the
-  README's install lines get the registry form added
+  README's install lines get the registry form added; `publishConfig.access`
+  (§4) already makes it a free public publish, no `--access` flag needed
 - **App adoption** — this app's `src/libs/fetch/core.ts` becomes a one-line
-  re-export of the package (`export * from '<pkg-name>'`), the factories keep
-  working unchanged
+  re-export of the package (`export * from '@shonenxnaifu/fetch-kit'`), the
+  factories keep working unchanged
 - **Auth addon** — generic `createAuthInterceptors({ getToken, on401 })`
   shipped in the package so consumers don't copy the recipe
 
