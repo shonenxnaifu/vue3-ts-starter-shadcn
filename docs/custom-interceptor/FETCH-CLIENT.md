@@ -8,6 +8,8 @@ Related material in this folder:
 - `README.md` + `fetch-interceptor.js` + `example.js` — the original JS prototype
 - `MIGRATION-PLAN.md` — the approved plan this implementation follows
   (section 5 there has the full axios → fetch mapping table)
+- `SECURITY.md` — security review of the kit (verified-safe properties,
+  risk register, hardened auth recipe)
 
 ---
 
