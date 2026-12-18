@@ -4,6 +4,9 @@ Status: review completed; findings folded into the package plan
 (`PACKAGE-PLAN.md` §1a) and the recipe guidance below. No `src/` changes —
 the app's files stay untouched; recipe-level mitigations are documented for
 adoption by consumers (including this app's factories, later, if desired).
+Post-review addendum (2026-12): §8 cross-references the 2026 axios advisory
+batch; as a result the app's axios pin was bumped from exact `1.13.2` to
+`^1.22.0` (dependency-level change only, no source-code change).
 
 Related material in this folder:
 
@@ -56,7 +59,7 @@ patch level part of the consumer's security posture (section 4).
 | R4 | **No default timeout** — `timeout: 0` means hang forever | Medium (availability) | Set a default in `createClient`/factories — see §3.3. Carried into package v0.1.0 (PACKAGE-PLAN §1a) |
 | R5 | `credentials: 'include'` sends cookies to whatever origin the request hits | Medium | Only for first-party origins; pair with the R2 origin check. Browser default (`same-origin`) is the safe fallback |
 | R6 | `redirect` not controllable via `RequestConfig` — fetch follows up to 20 redirects by default | Low | Maintained runtimes strip `Authorization` on cross-origin redirects per the fetch spec; the gap matters on unpatched runtimes and for strict flows. Carried into package v0.1.0 as a `redirect` passthrough option |
-| R7 | Unbounded response body reads (`parseBody` buffers the whole body) | Low (availability) | Hostile endpoints can return huge payloads; consumers can pre-check `content-length` or cap streams. Documented, not enforced |
+| R7 | Unbounded body handling — responses buffered whole by `parseBody`, request payloads likewise uncapped | Low (availability) | Hostile endpoints can return huge payloads (request size matters only with attacker-influenced input); consumers can pre-check `content-length` or cap streams. Documented, not enforced — same class as the 2026 axios size-limit CVEs, see §8 |
 | R8 | **Runtime trust boundary** — header validation/TLS correctness depends on a maintained runtime | Medium | Node 18: EOL 2025-04-30 (final 18.20.8, ~31 unfixed vulns); Node 20: EOL 2026-04-30. Supported LTS: 22 / 24 / 26. Package `engines` floor set to `>=22` (PACKAGE-PLAN §1a) |
 | R9 | Secrets placed in `params` end up in URLs → server access logs, proxies, browser history | Guidance | Never put tokens/PII in query params; bodies and headers are the right channels |
 | R10 | **Retry scope creep** — extending retries beyond the 401-pre-execution trigger (e.g. network/5xx retries) makes POST double-execution possible | Guidance | Keep the retry trigger narrow (auth failure before execution), or restrict broader retries to idempotent methods (GET/HEAD/PUT/DELETE) |
@@ -188,3 +191,56 @@ Test matrix additions for all three live in `PACKAGE-PLAN.md` §6.
 - The app's token-storage choice (`localStorage`, R12) — noted, not acted on
 - TLS configuration, DNS, proxy behavior — delegated to the runtime/OS
 - The unwired `src/mocks/` fetch patch
+
+---
+
+## 8. 2026 axios CVE cross-reference
+
+Reviewed: 2026-12-18, prompted by the 2026 axios advisory batch. Latest
+axios release at review time: 1.22.0 (2026-12-02). The app was pinned to
+exact `1.13.2`, which sat inside ~10 advisory ranges; resolved by the
+`^1.22.0` bump (no source-code change).
+
+### 8.1 The app's axios 1.13.2 — version-affected, usage-profile-safe
+
+| CVE (2026) | Class | Fixed in | Exploitable via this app? |
+|---|---|---|---|
+| CVE-2026-67312 | DoS via `formToJSON` recursion (crafted FormData) | 1.18.0 | No — services never send FormData |
+| CVE-2026-151515 (+ `toFormData` serializer advisory) | Heap-exhaustion DoS via `{length: N}` in serialized objects | 1.21.0 | No — JSON-only bodies, no multipart/url-encoded |
+| CVE-2026-44496 | ReDoS via XSRF cookie-name regex (browser) | 1.16.0 | ~No — attacker cannot influence the app's `xsrfCookieName` config |
+| CVE-2026-44488 | Fetch adapter ignores request/response size limits | 1.16.0 | No — app uses the default browser XHR adapter, not the fetch adapter |
+| CVE-2026-67318 | HTTP/2 DoS (`httpVersion: 2` + attacker streams) | open at review time | No — browser-only, never sets `httpVersion` |
+| CVE-2025-62718 (GHSA-3p68-rc4w-qgx5) | NO_PROXY hostname-normalization bypass → SSRF | 1.15.0 | No — no proxy/NO_PROXY config, URLs hardcoded |
+| CVE-2026-42038 | no_proxy IP-alias bypass → SSRF | 1.15.1 | No — same |
+| CVE-2026-40175 | Header-injection chain (needs a separate proto-pollution bug in the stack) | — (all versions) | No — no untrusted config merging |
+| maxBodyLength bypass (string streams) | Node HTTP/1 transport counts UTF-16, writes UTF-8 | 1.21.0 | No — browser app |
+| maxContentLength bypass (`data:` URL base64 flag) | Node adapter `data:` URL handling | 1.21.0 | No — no `data:` URLs |
+
+Not in range (introduced after 1.13.2): CVE-2026-67315 (`0.0.0.0` loopback
+miss, 1.15.0–1.16.1), CVE-2026-44492 (IPv4-mapped IPv6, 1.15.0–1.16.0),
+CVE-2026-101907 (`maxRedirects: 0` unenforced in the fetch adapter,
+1.17.0–1.20.0), CVE-2026-101903 (`data:` URL parse DoS, introduced ≥1.16.x).
+
+Verdict: version-stale but practically unexploitable through this app's
+usage profile (browser-only, hardcoded URLs, JSON bodies, no
+FormData/proxy/`data:`-URLs). The exact pin would have kept it there
+forever — the `^1.22.0` bump resolves all published ranges at once.
+
+### 8.2 The fetch-kit — no direct hit; overlapping classes already tracked
+
+| 2026 CVE class | Fetch-kit status |
+|---|---|
+| NO_PROXY / proxy / loopback bypass family (62718, 42038, 44492, 67315) | **Structurally absent** — the kit has no proxy logic at all; requests go through runtime `fetch` |
+| `data:` URL machinery (101903, maxContentLength bypass) | **Absent** — `buildUrl` only special-cases `http(s)`; a `data:` string would just become a path on `baseURL`; the kit has no data-URL parser |
+| XSRF / cookie logic (44496) | **Absent** — the kit touches no cookies |
+| Form serialization DoS (`formToJSON`, `toFormData`) | **Absent** — native `FormData` is passed straight to `fetch`; no custom serializers (that surface belongs to the runtime — S5 / R8 patching policy) |
+| Redirect-based SSRF (101907 — `maxRedirects: 0` unenforced in axios's fetch adapter) | **Already tracked as R6** — v0.1.0 adds `redirect` passthrough, and native `fetch` enforces `redirect: 'error'` at the platform level, not in library code |
+| Size limits (44488, maxBodyLength/maxContentLength bypasses) | **Already tracked as R7** — unbounded request/response body handling; the v0.1.0 default timeout covers the hang class, consumer-level caps cover the bulk class |
+| Header-injection chain (40175) | **Mitigated by design** — S4/S5: spread copies own-properties only, validation delegated to native `Headers`/`fetch`; no custom header serializer exists in the kit |
+| HTTP/2 transport DoS (67318) | **Delegated to the runtime** (undici) — covered by the R8 patching policy |
+
+Conclusion: no 2026 axios CVE directly affects the fetch-kit (different
+codebase), and the two CVE classes that conceptually overlap — redirect
+enforcement and size limits — were already in the risk register with
+v0.1.0 mitigations before this review. The axios layer's exposure was
+resolved by the version bump, not by the migration.

@@ -250,7 +250,7 @@ watch(dialog.isOpen, (isOpen) => {
                     class="rounded-md border shadow-sm"
                     layout="month-and-year"
                     :default-placeholder="birthDate"
-                    @update:model-value="((date: DateValue) => {
+                    @update:model-value="((date: DateValue | undefined) => {
                       if (date) {
                         close()
                       }

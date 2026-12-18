@@ -22,7 +22,7 @@ export function createAxiosInstance(option: CreateAxiosOptions): AxiosInstance {
   function responseHandler(response: AxiosResponse): AxiosResponse {
     const contentType = response.headers['content-type']
 
-    if (contentType && contentType.includes('application/json')) {
+    if (typeof contentType === 'string' && contentType.includes('application/json')) {
       const data: ResponseApi = response.data
 
       if (!response.data && response.status !== 200) {
